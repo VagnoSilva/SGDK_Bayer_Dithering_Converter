@@ -263,9 +263,12 @@ class ConverterUI:
         self.str_var = tk.DoubleVar(value=1.0)
         tk.Scale(frm, variable=self.str_var, from_=0.0, to=3.0, resolution=0.1, orient=tk.HORIZONTAL, length=220).grid(row=4, column=0, columnspan=2, sticky="w")
 
-        # alpha mapping checkbox
-        self.map_alpha_var = tk.BooleanVar(value=False)
-        tk.Checkbutton(frm, text="Mapear alpha original → índice 0 (transparente)", variable=self.map_alpha_var).grid(row=5, column=0, columnspan=2, sticky="w", pady=(6,0))
+        tk.Label(frm, text="Quantidade de cores (1 a 15):").grid(row=5, column=0, sticky="w", pady=(6,0))
+        self.num_colors = tk.IntVar(value=15)
+        tk.Spinbox(frm, from_=1, to=15, textvariable=self.num_colors, width=5).grid(row=5, column=1, sticky="w")
+
+        # alpha mapping sempre habilitado
+        self.map_alpha_var = True  # sem interface, sempre aplicado
 
         tk.Button(frm, text="Salvar como...", command=self.choose_save).grid(row=6, column=0, sticky="w", pady=(8,0))
         self.lbl_save = tk.Label(frm, text="Destino não definido")
@@ -331,13 +334,17 @@ class ConverterUI:
             top15 = build_top15_palette_from_dithered(dithered_rgb)  # list of 15 (r,g,b)
 
             # Step 4: create palette list (index0 = black transparent)
-            pal_list = create_palette_list_256(top15)
+            requested = int(self.num_colors.get())
+            requested = max(1, min(requested, 15))  # segurança
+
+            topN = top15[:requested]  # pegamos só a quantidade desejada
+            pal_list = create_palette_list_256(topN)
 
             # Step 5: quantize the DITHERED image to the final palette (so pattern remains)
             final_p = quantize_dithered_to_palette(dithered_rgb, pal_list)
 
             # Step 6: if user wants alpha->index0, apply it now (overwrites those pixels)
-            if self.map_alpha_var.get():
+            if self.map_alpha_var:
                 if src_rgba.mode == "RGBA":
                     alpha = np.array(src_rgba.split()[-1])
                     data = np.array(final_p, dtype=np.uint8)
